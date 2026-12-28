@@ -1,0 +1,107 @@
+.recipes-header {
+  padding: 52px 0 34px;
+  background-color: var(--color-bg-alt);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.recipes-header h1 {
+  font-size: clamp(2.1rem, 3.6vw, 3rem);
+  margin-bottom: 10px;
+}
+
+.recipes-header p {
+  color: var(--color-text-muted);
+  max-width: 600px;
+}
+
+.filters-panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 30px;
+  box-shadow: var(--shadow-xs);
+}
+
+.filters-top {
+  display: grid;
+  grid-template-columns: 1.3fr 1.1fr 0.8fr 0.85fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.filters-top--5 {
+  grid-template-columns: 1.25fr 1.1fr 0.78fr 0.78fr 0.9fr;
+}
+
+@media (max-width: 1120px) {
+  .filters-top--5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.input-with-icon {
+  position: relative;
+}
+
+.input-with-icon svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+
+.input-with-icon .form-input {
+  padding-left: 42px;
+}
+
+.category-pills {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.category-pill {
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background-color: var(--color-bg);
+  border: 1px solid transparent;
+  transition: all var(--transition-fast);
+}
+
+.category-pill:hover {
+  color: var(--color-primary);
+  border-color: var(--color-border);
+}
+
+.category-pill.active {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 22px;
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+  flex-wrap: wrap;
+}
+
+.results-bar strong {
+  color: var(--color-primary);
+}
+
+@media (max-width: 900px) {
+  .filters-top {
+    grid-template-columns: 1fr;
+  }
+}

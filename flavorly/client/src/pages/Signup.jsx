@@ -1,0 +1,223 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, Eye, EyeOff, Info } from 'lucide-react';
+import heroTableImg from '../assets/hero-table.jpg';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export default function Signup() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const validate = () => {
+    const next = {};
+    if (!name.trim()) {
+      next.name = 'Full name is required.';
+    } else if (name.trim().length < 2) {
+      next.name = 'Name must be at least 2 characters.';
+    }
+
+    if (!email.trim()) {
+      next.email = 'Email address is required.';
+    } else if (!EMAIL_REGEX.test(email.trim())) {
+      next.email = 'Please enter a valid email address.';
+    }
+
+    if (!password) {
+      next.password = 'Password is required.';
+    } else if (password.length < 6) {
+      next.password = 'Password must be at least 6 characters.';
+    }
+
+    if (!confirmPassword) {
+      next.confirmPassword = 'Please confirm your password.';
+    } else if (confirmPassword !== password) {
+      next.confirmPassword = 'Passwords do not match.';
+    }
+
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setSubmitted(false);
+    if (!validate()) return;
+    setSubmitted(true);
+  };
+
+  const clearError = (field) => {
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-visual">
+        <img src={heroTableImg} alt="Freshly prepared meal spread" />
+        <div className="auth-visual-content">
+          <h2>Start planning better meals today.</h2>
+          <p>
+            Save your go-to dishes, map out Monday to Sunday dinners, and stay
+            organized every time you head to the market.
+          </p>
+        </div>
+      </div>
+
+      <div className="auth-form-panel">
+        <div className="auth-card">
+          <h1>Create your account</h1>
+          <p className="auth-subtitle">
+            Join Flavorly and organize your weekly kitchen routine.
+          </p>
+
+          <div className="auth-notice">
+            <Info size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>
+              Phase 2 UI preview only. Real Supabase account creation will be
+              connected in Phase 3.
+            </span>
+          </div>
+
+          {submitted && (
+            <div className="auth-success">
+              <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
+              <span>
+                Signup validation passed for <strong>{name}</strong> (demo only).{' '}
+                <Link to="/dashboard" className="auth-link">
+                  Explore Dashboard →
+                </Link>
+              </span>
+            </div>
+          )}
+
+          <form className="auth-form" onSubmit={handleSubmit} noValidate>
+            <div className="form-group">
+              <label htmlFor="signup-name" className="form-label">
+                Full name
+              </label>
+              <input
+                id="signup-name"
+                type="text"
+                className={`form-input ${errors.name ? 'is-error' : ''}`}
+                placeholder="Amira Khan"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearError('name');
+                }}
+              />
+              {errors.name && (
+                <span className="form-error" role="alert">
+                  {errors.name}
+                </span>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="signup-email" className="form-label">
+                Email address
+              </label>
+              <input
+                id="signup-email"
+                type="email"
+                className={`form-input ${errors.email ? 'is-error' : ''}`}
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearError('email');
+                }}
+              />
+              {errors.email && (
+                <span className="form-error" role="alert">
+                  {errors.email}
+                </span>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="signup-password" className="form-label">
+                Password
+              </label>
+              <div className="password-input-wrap">
+                <input
+                  id="signup-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className={`form-input ${errors.password ? 'is-error' : ''}`}
+                  placeholder="At least 6 characters"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearError('password');
+                  }}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.password && (
+                <span className="form-error" role="alert">
+                  {errors.password}
+                </span>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="signup-confirm" className="form-label">
+                Confirm password
+              </label>
+              <div className="password-input-wrap">
+                <input
+                  id="signup-confirm"
+                  type={showConfirm ? 'text' : 'password'}
+                  className={`form-input ${errors.confirmPassword ? 'is-error' : ''}`}
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    clearError('confirmPassword');
+                  }}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowConfirm((prev) => !prev)}
+                  aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                >
+                  {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.confirmPassword && (
+                <span className="form-error" role="alert">
+                  {errors.confirmPassword}
+                </span>
+              )}
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-lg btn-full">
+              Create Account
+            </button>
+          </form>
+
+          <p className="auth-footer">
+            Already have an account?{' '}
+            <Link to="/login" className="auth-link">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
