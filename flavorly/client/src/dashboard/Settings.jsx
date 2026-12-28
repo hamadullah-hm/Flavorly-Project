@@ -1,29 +1,68 @@
-import { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export default function Settings() {
-  const [diet, setDiet] = useState('Balanced');
-  const [weeklyReminder, setWeeklyReminder] = useState(true);
-  const [metricUnits, setMetricUnits] = useState(false);
+  const { profile, updateProfile } = useAuth();
+  const [diet, setDiet] = useState(profile?.dietary_preference || 'Balanced');
+  const [weeklyReminder, setWeeklyReminder] = useState(
+    profile?.weekly_reminder ?? true
+  );
+  const [metricUnits, setMetricUnits] = useState(profile?.metric_units ?? false);
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSave = (e) => {
+  useEffect(() => {
+    if (profile) {
+      setDiet(profile.dietary_preference || 'Balanced');
+      setWeeklyReminder(profile.weekly_reminder ?? true);
+      setMetricUnits(profile.metric_units ?? false);
+    }
+  }, [profile]);
+
+  const handleSave = async (e) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    setError('');
+    setSaved(false);
+    try {
+      setSaving(true);
+      await updateProfile({
+        dietary_preference: diet,
+        weekly_reminder: weeklyReminder,
+        metric_units: metricUnits,
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      setError(err.message || 'Could not save preferences.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="panel-card" style={{ maxWidth: '680px' }}>
       <div className="panel-card-header">
         <h2>Preferences &amp; Settings</h2>
-        <span className="badge">Local Preview</span>
+        <span className="badge badge-success">Supabase Synced</span>
       </div>
+
+      {error && (
+        <div
+          className="auth-notice"
+          style={{ backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)' }}
+          role="alert"
+        >
+          <AlertCircle size={17} style={{ flexShrink: 0 }} />
+          <span>{error}</span>
+        </div>
+      )}
 
       {saved && (
         <div className="auth-success">
           <CheckCircle2 size={18} />
-          <span>Preferences updated for this preview session.</span>
+          <span>Preferences saved to your Supabase profile.</span>
         </div>
       )}
 
@@ -102,8 +141,8 @@ export default function Settings() {
         </label>
 
         <div>
-          <button type="submit" className="btn btn-primary">
-            Save Preferences
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Saving...' : 'Save Preferences'}
           </button>
         </div>
       </form>

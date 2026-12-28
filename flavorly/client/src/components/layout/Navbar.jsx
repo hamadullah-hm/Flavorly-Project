@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { LayoutDashboard, Menu, X } from 'lucide-react';
 import Logo from '../common/Logo';
 import { gsap, prefersReducedMotion } from '../../utils/animations';
+import { useAuth } from '../../context/AuthContext';
 
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
@@ -15,6 +16,7 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const navRef = useRef(null);
+  const { isAuthenticated, signOut } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 12);
@@ -65,12 +67,24 @@ export default function Navbar() {
             <LayoutDashboard size={15} />
             Dashboard
           </Link>
-          <Link to="/login" className="btn btn-ghost btn-sm">
-            Login
-          </Link>
-          <Link to="/signup" className="btn btn-primary btn-sm">
-            Sign Up
-          </Link>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => signOut()}
+              className="btn btn-outline btn-sm"
+            >
+              Logout
+            </button>
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-ghost btn-sm">
+                Login
+              </Link>
+              <Link to="/signup" className="btn btn-primary btn-sm">
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -112,12 +126,27 @@ export default function Navbar() {
           </nav>
 
           <div className="navbar-mobile-actions">
-            <Link to="/login" onClick={closeMenu} className="btn btn-outline btn-full">
-              Login
-            </Link>
-            <Link to="/signup" onClick={closeMenu} className="btn btn-primary btn-full">
-              Sign Up
-            </Link>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  signOut();
+                }}
+                className="btn btn-outline btn-full"
+              >
+                Logout
+              </button>
+            ) : (
+              <>
+                <Link to="/login" onClick={closeMenu} className="btn btn-outline btn-full">
+                  Login
+                </Link>
+                <Link to="/signup" onClick={closeMenu} className="btn btn-primary btn-full">
+                  Sign Up
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

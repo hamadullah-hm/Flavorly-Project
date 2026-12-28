@@ -1,18 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Info } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import heroTableImg from '../assets/hero-table.jpg';
+import { useAuth } from '../context/AuthContext';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPassword() {
+  const { resetPassword } = useAuth();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
+  const [serverError, setServerError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitted(false);
+    setServerError('');
 
     if (!email.trim()) {
       setError('Email address is required.');
@@ -24,7 +29,15 @@ export default function ForgotPassword() {
     }
 
     setError('');
-    setSubmitted(true);
+    try {
+      setSubmitting(true);
+      await resetPassword(email);
+      setSubmitted(true);
+    } catch (err) {
+      setServerError(err.message || 'Unable to send reset email.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -34,7 +47,7 @@ export default function ForgotPassword() {
         <div className="auth-visual-content">
           <h2>Quickly regain access.</h2>
           <p>
-            Password recovery will be wired directly to Supabase Auth in Phase 3.
+            We&apos;ll send a secure password reset link directly to your inbox.
           </p>
         </div>
       </div>
@@ -43,21 +56,21 @@ export default function ForgotPassword() {
         <div className="auth-card">
           <h1>Forgot password?</h1>
           <p className="auth-subtitle">
-            Enter the email associated with your account to preview the reset flow.
+            Enter the email associated with your Flavorly account.
           </p>
 
-          <div className="auth-notice">
-            <Info size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <span>
-              Phase 2 UI preview only — no reset emails are actually sent yet.
-            </span>
-          </div>
+          {serverError && (
+            <div className="auth-notice" style={{ backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)' }} role="alert">
+              <AlertCircle size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+              <span>{serverError}</span>
+            </div>
+          )}
 
           {submitted && (
             <div className="auth-success">
               <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
               <span>
-                Validation passed for <strong>{email}</strong> (no email sent in preview mode).
+                Password reset instructions sent to <strong>{email}</strong>.
               </span>
             </div>
           )}
@@ -85,8 +98,12 @@ export default function ForgotPassword() {
               )}
             </div>
 
-            <button type="submit" className="btn btn-primary btn-lg btn-full">
-              Send Reset Instructions
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg btn-full"
+              disabled={submitting}
+            >
+              {submitting ? 'Sending...' : 'Send Reset Instructions'}
             </button>
           </form>
 

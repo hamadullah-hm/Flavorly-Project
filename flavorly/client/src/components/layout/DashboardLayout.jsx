@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BookHeart,
   CalendarDays,
@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import Logo from '../common/Logo';
-import { loadFromStorage } from '../../utils/storage';
+import { useAuth } from '../../context/AuthContext';
 import {
   animatePageTransition,
   gsap,
@@ -40,31 +40,33 @@ const PAGE_TITLES = {
 
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [displayName, setDisplayName] = useState(
-    () => loadFromStorage('flavorly_profile', { name: 'Amira Khan' }).name
-  );
+  const { user, profile, signOut } = useAuth();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const sidebarRef = useRef(null);
   const contentRef = useRef(null);
 
   const pageTitle = PAGE_TITLES[pathname] || 'Dashboard';
 
-  useEffect(() => {
-    const syncProfile = () => {
-      const stored = loadFromStorage('flavorly_profile', { name: 'Amira Khan' });
-      setDisplayName(stored.name || 'Amira Khan');
-    };
-    window.addEventListener('flavorly-profile-updated', syncProfile);
-    return () => window.removeEventListener('flavorly-profile-updated', syncProfile);
-  }, []);
+  const displayName =
+    profile?.display_name ||
+    user?.user_metadata?.display_name ||
+    user?.email?.split('@')[0] ||
+    'Flavorly Cook';
 
-  const initials = displayName
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || 'FL';
+  const initials =
+    displayName
+      .trim()
+      .split(/\s+/)
+      .map((p) => p[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'FL';
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/', { replace: true });
+  };
 
   useEffect(() => {
     if (prefersReducedMotion() || isSmallScreen(900) || !sidebarRef.current) {
@@ -139,10 +141,10 @@ export default function DashboardLayout() {
         </nav>
 
         <div className="dashboard-sidebar-footer">
-          <Link to="/" className="dashboard-nav-link">
+          <button type="button" onClick={handleLogout} className="dashboard-nav-link" style={{ width: '100%', textAlign: 'left' }}>
             <LogOut size={18} />
             <span>Logout</span>
-          </Link>
+          </button>
         </div>
       </aside>
 

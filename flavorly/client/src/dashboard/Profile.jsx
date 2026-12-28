@@ -1,40 +1,59 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, Info, LogOut } from 'lucide-react';
-import { loadFromStorage, saveToStorage } from '../utils/storage';
-
-const PROFILE_STORAGE_KEY = 'flavorly_profile';
-const DEFAULT_PROFILE = {
-  name: 'Amira Khan',
-  email: 'amira.khan@example.com',
-  bio: 'Home cook focused on quick Mediterranean dinners and seasonal weekend baking.',
-};
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, LogOut } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export default function Profile() {
-  const initial = loadFromStorage(PROFILE_STORAGE_KEY, DEFAULT_PROFILE);
-  const [name, setName] = useState(initial.name);
-  const [email, setEmail] = useState(initial.email);
-  const [bio, setBio] = useState(initial.bio);
+  const { user, profile, updateProfile, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const [name, setName] = useState(
+    profile?.display_name || user?.user_metadata?.display_name || ''
+  );
+  const [bio, setBio] = useState(profile?.bio || '');
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
 
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || 'FL';
+  useEffect(() => {
+    if (profile) {
+      setName(profile.display_name || '');
+      setBio(profile.bio || '');
+    }
+  }, [profile]);
 
-  const handleSave = (e) => {
+  const email = user?.email || '';
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'FL';
+
+  const handleSave = async (e) => {
     e.preventDefault();
-    saveToStorage(PROFILE_STORAGE_KEY, {
-      name: name.trim() || DEFAULT_PROFILE.name,
-      email: email.trim() || DEFAULT_PROFILE.email,
-      bio: bio.trim(),
-    });
-    window.dispatchEvent(new Event('flavorly-profile-updated'));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    setError('');
+    setSaved(false);
+    try {
+      setSaving(true);
+      await updateProfile({
+        display_name: name.trim() || 'Flavorly Cook',
+        bio: bio.trim(),
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      setError(err.message || 'Could not update profile.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/', { replace: true });
   };
 
   return (
@@ -49,27 +68,30 @@ export default function Profile() {
               {initials}
             </span>
             <div>
-              <h2>{name || 'Flavorly User'}</h2>
+              <h2>{name || 'Flavorly Cook'}</h2>
               <p style={{ fontSize: '0.88rem', color: 'var(--color-text-muted)' }}>
                 {email}
               </p>
             </div>
           </div>
-          <span className="badge">Local Profile</span>
+          <span className="badge badge-success">Supabase Synced</span>
         </div>
 
-        <div className="auth-notice">
-          <Info size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-          <span>
-            Profile changes are saved locally in your browser. Avatar uploads and
-            secure authentication require Supabase Storage &amp; Auth (not yet configured).
-          </span>
-        </div>
+        {error && (
+          <div
+            className="auth-notice"
+            style={{ backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)' }}
+            role="alert"
+          >
+            <AlertCircle size={17} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
+          </div>
+        )}
 
         {saved && (
           <div className="auth-success">
             <CheckCircle2 size={18} />
-            <span>Profile changes saved locally.</span>
+            <span>Profile updated in Supabase.</span>
           </div>
         )}
 
@@ -90,15 +112,15 @@ export default function Profile() {
 
           <div className="form-group">
             <label htmlFor="profile-email" className="form-label">
-              Email Address
+              Account Email
             </label>
             <input
               id="profile-email"
               type="email"
               className="form-input"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              disabled
+              style={{ opacity: 0.72, cursor: 'not-allowed' }}
             />
           </div>
 
@@ -109,19 +131,20 @@ export default function Profile() {
             <textarea
               id="profile-bio"
               className="form-textarea"
+              placeholder="Tell us about your cooking style..."
               value={bio}
               onChange={(e) => setBio(e.target.value)}
             />
           </div>
 
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <button type="submit" className="btn btn-primary">
-              Save Changes
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? 'Saving...' : 'Save Changes'}
             </button>
-            <Link to="/" className="btn btn-danger">
+            <button type="button" onClick={handleLogout} className="btn btn-danger">
               <LogOut size={16} />
               Logout
-            </Link>
+            </button>
           </div>
         </form>
       </div>

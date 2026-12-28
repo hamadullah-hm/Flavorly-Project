@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, Eye, EyeOff, Info } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import heroTableImg from '../assets/hero-table.jpg';
+import { useAuth } from '../context/AuthContext';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Signup() {
+  const { signUp } = useAuth();
+  const navigate = useNavigate();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -13,7 +17,9 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState({});
-  const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState('');
+  const [confirmEmailNotice, setConfirmEmailNotice] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const validate = () => {
     const next = {};
@@ -45,11 +51,25 @@ export default function Signup() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(false);
+    setServerError('');
+    setConfirmEmailNotice(false);
     if (!validate()) return;
-    setSubmitted(true);
+
+    try {
+      setSubmitting(true);
+      const data = await signUp({ name, email, password });
+      if (data.session) {
+        navigate('/dashboard', { replace: true });
+      } else {
+        setConfirmEmailNotice(true);
+      }
+    } catch (err) {
+      setServerError(err.message || 'Unable to create account. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const clearError = (field) => {
@@ -73,24 +93,24 @@ export default function Signup() {
         <div className="auth-card">
           <h1>Create your account</h1>
           <p className="auth-subtitle">
-            Join Flavorly and organize your weekly kitchen routine.
+            Join Flavorly and sync your meal plans across devices.
           </p>
 
-          <div className="auth-notice">
-            <Info size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <span>
-              Phase 2 UI preview only. Real Supabase account creation will be
-              connected in Phase 3.
-            </span>
-          </div>
+          {serverError && (
+            <div className="auth-notice" style={{ backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)' }} role="alert">
+              <AlertCircle size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+              <span>{serverError}</span>
+            </div>
+          )}
 
-          {submitted && (
+          {confirmEmailNotice && (
             <div className="auth-success">
               <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
               <span>
-                Signup validation passed for <strong>{name}</strong> (demo only).{' '}
-                <Link to="/dashboard" className="auth-link">
-                  Explore Dashboard →
+                Account created! Please check <strong>{email}</strong> to confirm
+                your email, then{' '}
+                <Link to="/login" className="auth-link">
+                  sign in here →
                 </Link>
               </span>
             </div>
@@ -205,8 +225,12 @@ export default function Signup() {
               )}
             </div>
 
-            <button type="submit" className="btn btn-primary btn-lg btn-full">
-              Create Account
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg btn-full"
+              disabled={submitting}
+            >
+              {submitting ? 'Creating Account...' : 'Create Account'}
             </button>
           </form>
 

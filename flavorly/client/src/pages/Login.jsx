@@ -1,16 +1,23 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, Eye, EyeOff, Info } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import heroTableImg from '../assets/hero-table.jpg';
+import { useAuth } from '../context/AuthContext';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from?.pathname || '/dashboard';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
-  const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const validate = () => {
     const next = {};
@@ -30,11 +37,20 @@ export default function Login() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(false);
+    setServerError('');
     if (!validate()) return;
-    setSubmitted(true);
+
+    try {
+      setSubmitting(true);
+      await signIn({ email, password });
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      setServerError(err.message || 'Unable to sign in. Please check your credentials.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -45,7 +61,7 @@ export default function Login() {
           <h2>Welcome back to your kitchen.</h2>
           <p>
             Pick up your weekly meal plan, browse saved favorites, and keep your
-            shopping list effortlessly organized.
+            shopping list effortlessly synced across sessions.
           </p>
         </div>
       </div>
@@ -53,25 +69,12 @@ export default function Login() {
       <div className="auth-form-panel">
         <div className="auth-card">
           <h1>Sign in to Flavorly</h1>
-          <p className="auth-subtitle">Enter your credentials to preview the login flow.</p>
+          <p className="auth-subtitle">Enter your credentials to access your workspace.</p>
 
-          <div className="auth-notice">
-            <Info size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <span>
-              Phase 2 UI preview only. Real authentication with Supabase will be
-              connected in Phase 3.
-            </span>
-          </div>
-
-          {submitted && (
-            <div className="auth-success">
-              <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
-              <span>
-                Validation passed (no real login performed).{' '}
-                <Link to="/dashboard" className="auth-link">
-                  Preview Dashboard →
-                </Link>
-              </span>
+          {serverError && (
+            <div className="auth-notice" style={{ backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)' }} role="alert">
+              <AlertCircle size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+              <span>{serverError}</span>
             </div>
           )}
 
@@ -147,8 +150,12 @@ export default function Login() {
               </Link>
             </div>
 
-            <button type="submit" className="btn btn-primary btn-lg btn-full">
-              Login
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg btn-full"
+              disabled={submitting}
+            >
+              {submitting ? 'Signing in...' : 'Login'}
             </button>
           </form>
 
