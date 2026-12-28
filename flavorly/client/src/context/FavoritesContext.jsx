@@ -7,9 +7,9 @@ import { useActivity } from './ActivityContext';
 
 const STORAGE_KEY = 'flavorly_favorites';
 const DEFAULT_FAVORITES = [
-  'herb-roasted-chicken-skillet',
-  'creamy-tuscan-salmon',
-  'avocado-poached-egg-toast',
+  'chicken-biryani',
+  'chicken-alfredo-pasta',
+  'avocado-toast',
 ];
 
 const FavoritesContext = createContext(null);

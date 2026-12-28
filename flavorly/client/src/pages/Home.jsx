@@ -1,12 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  animateClipReveal,
-  animateFadeUp,
-  animateParallax,
-  gsap,
-  prefersReducedMotion,
-} from '../utils/animations';
 import {
   ArrowRight,
   BookmarkCheck,
@@ -15,9 +8,13 @@ import {
   Clock,
   Coffee,
   Cookie,
+  CupSoda,
+  Flame,
   Leaf,
-  Salad,
+  Pizza,
+  Sandwich,
   Search,
+  Soup,
   Sparkles,
   Utensils,
 } from 'lucide-react';
@@ -26,14 +23,24 @@ import { RECIPES } from '../data/recipes';
 import RecipeCard from '../components/recipe/RecipeCard';
 import SectionHeading from '../components/common/SectionHeading';
 import Marquee from '../components/common/Marquee';
+import {
+  animateClipReveal,
+  animateFadeUp,
+  animateParallax,
+  gsap,
+  prefersReducedMotion,
+} from '../utils/animations';
 
-const CATEGORY_CARDS = [
-  { name: 'Breakfast', icon: Coffee, count: '3 recipes' },
-  { name: 'Lunch', icon: Salad, count: '2 recipes' },
-  { name: 'Dinner', icon: Utensils, count: '2 recipes' },
-  { name: 'Healthy', icon: Sparkles, count: '2 recipes' },
-  { name: 'Vegetarian', icon: Leaf, count: '2 recipes' },
-  { name: 'Dessert', icon: Cookie, count: '1 recipe' },
+const CATEGORY_META = [
+  { name: 'Pakistani Food', icon: Flame },
+  { name: 'Italian Food', icon: Pizza },
+  { name: 'Chinese Food', icon: Soup },
+  { name: 'Fast Food', icon: Sandwich },
+  { name: 'Healthy Food', icon: Sparkles },
+  { name: 'Breakfast', icon: Coffee },
+  { name: 'Desserts', icon: Cookie },
+  { name: 'Drinks', icon: CupSoda },
+  { name: 'Vegetarian Food', icon: Leaf },
 ];
 
 const HOW_IT_WORKS = [
@@ -42,7 +49,7 @@ const HOW_IT_WORKS = [
     icon: Search,
     title: 'Discover Curated Recipes',
     description:
-      'Search by dish name, cooking time, category, or the ingredients already waiting in your kitchen.',
+      'Search by dish name, cooking time, difficulty, or the ingredients already waiting in your kitchen.',
   },
   {
     step: '02',
@@ -56,9 +63,17 @@ const HOW_IT_WORKS = [
     icon: BookmarkCheck,
     title: 'Shop & Cook Effortlessly',
     description:
-      'Save your favorite dishes and track every grocery item in your dashboard shopping list.',
+      'Save your favorite dishes and track every grocery item in your synced shopping list.',
   },
 ];
+
+function getRecipeOfTheDay(recipes) {
+  if (!recipes.length) return null;
+  const now = new Date();
+  const daySeed =
+    now.getFullYear() * 366 + (now.getMonth() + 1) * 31 + now.getDate();
+  return recipes[daySeed % recipes.length];
+}
 
 export default function Home() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -68,13 +83,25 @@ export default function Home() {
   const pageRef = useRef(null);
 
   const featuredRecipe = RECIPES.find((r) => r.featured) || RECIPES[0];
+  const recipeOfTheDay = useMemo(() => getRecipeOfTheDay(RECIPES), []);
   const popularRecipes = RECIPES.filter((r) => r.popular).slice(0, 6);
+
+  const categoryCards = useMemo(
+    () =>
+      CATEGORY_META.map((cat) => {
+        const count = RECIPES.filter((r) => r.category === cat.name).length;
+        return {
+          ...cat,
+          count: `${count} recipe${count === 1 ? '' : 's'}`,
+        };
+      }),
+    []
+  );
 
   useEffect(() => {
     if (prefersReducedMotion()) return undefined;
 
     const ctx = gsap.context(() => {
-      // Choreographed Hero Entrance Timeline
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
       tl.from('.hero-badge', {
@@ -154,14 +181,22 @@ export default function Home() {
           '-=0.45'
         );
 
-      // Subtle scroll parallax on hero and featured images (desktop)
       animateParallax('.hero-parallax-img', '.hero', 6);
+      animateParallax('.rotd-parallax-img', '.rotd-banner', 5);
       animateParallax('.featured-parallax-img', '.featured-banner', 5);
 
-      // Section Reveal Animations
       animateFadeUp('.categories-grid .category-card', '.categories-grid', {
         y: 24,
-        stagger: 0.06,
+        stagger: 0.05,
+      });
+
+      animateClipReveal('.rotd-banner-media', '.rotd-banner', {
+        duration: 0.85,
+      });
+      animateFadeUp('.rotd-banner-body > *', '.rotd-banner', {
+        y: 20,
+        stagger: 0.07,
+        duration: 0.6,
       });
 
       animateClipReveal('.featured-banner-media', '.featured-banner', {
@@ -226,15 +261,15 @@ export default function Home() {
               </span>
             </h1>
             <p className="hero-subtitle">
-              Discover seasonal recipes tailored to your pantry, map out balanced
-              weekly meals, and bring calm back to your kitchen routine.
+              Discover Pakistani, Italian, Chinese, and healthy dishes tailored to
+              your pantry, map out balanced weekly meals, and shop smarter.
             </p>
 
             <form className="hero-search" onSubmit={handleHeroSearch}>
               <Search size={18} className="hero-search-icon" />
               <input
                 type="text"
-                placeholder="Search recipes, ingredients, or cuisines..."
+                placeholder="Search Biryani, Alfredo, Chow Mein, Desserts..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 aria-label="Search recipes"
@@ -246,12 +281,12 @@ export default function Home() {
 
             <div className="hero-stats">
               <div className="hero-stat">
-                <strong>12+</strong>
-                <span>Curated sample recipes</span>
+                <strong>{RECIPES.length}+</strong>
+                <span>Curated recipes</span>
               </div>
               <div className="hero-stat">
-                <strong>7 Days</strong>
-                <span>Interactive meal schedule</span>
+                <strong>9</strong>
+                <span>Food categories</span>
               </div>
               <div className="hero-stat">
                 <strong>4.8★</strong>
@@ -275,7 +310,7 @@ export default function Home() {
               </span>
               <div>
                 <strong>Tonight&apos;s Pick</strong>
-                <span>Herb-Roasted Chicken • 50 min</span>
+                <span>{featuredRecipe.title} • {featuredRecipe.prepTime + featuredRecipe.cookTime} min</span>
               </div>
             </div>
           </div>
@@ -291,7 +326,7 @@ export default function Home() {
           <SectionHeading
             eyebrow="Browse Categories"
             title="Find a dish for every craving"
-            subtitle="Jump straight into your favorite meal type or dietary style."
+            subtitle="Explore authentic Pakistani classics, Italian comfort food, Chinese stir-fries, and everyday healthy bowls."
             action={
               <Link to="/recipes" className="btn btn-outline btn-sm">
                 View All Recipes <ArrowRight size={15} />
@@ -300,13 +335,13 @@ export default function Home() {
           />
 
           <div className="categories-grid">
-            {CATEGORY_CARDS.map((cat) => {
+            {categoryCards.map((cat) => {
               const Icon = cat.icon;
               return (
                 <Link
                   key={cat.name}
                   to={`/recipes?category=${encodeURIComponent(cat.name)}`}
-                  className="category-card reveal-on-scroll"
+                  className="category-card"
                 >
                   <span className="category-icon-wrap">
                     <Icon size={24} />
@@ -320,8 +355,67 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Recipe of the Day */}
+      {recipeOfTheDay && (
+        <section className="section">
+          <div className="container">
+            <SectionHeading
+              eyebrow="Daily Inspiration"
+              title="Recipe of the Day"
+              subtitle="A fresh handpicked dish from our kitchen collection for you to try today."
+            />
+
+            <div className="rotd-banner">
+              <div className="rotd-banner-body">
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                  <span className="badge badge-accent">{recipeOfTheDay.category}</span>
+                  <span className="badge badge-success">
+                    <ChefHat size={13} />
+                    {recipeOfTheDay.difficulty}
+                  </span>
+                </div>
+                <h2>{recipeOfTheDay.title}</h2>
+                <p>{recipeOfTheDay.description}</p>
+
+                <div className="rotd-meta-row">
+                  <span className="rotd-meta-item">
+                    <Clock size={16} />
+                    {recipeOfTheDay.prepTime + recipeOfTheDay.cookTime} mins total
+                  </span>
+                  <span className="rotd-meta-item">
+                    <Utensils size={16} />
+                    {recipeOfTheDay.servings} servings
+                  </span>
+                  <span className="rotd-meta-item">
+                    <Flame size={16} />
+                    {recipeOfTheDay.calories} kcal
+                  </span>
+                </div>
+
+                <div>
+                  <Link
+                    to={`/recipes/${recipeOfTheDay.id}`}
+                    className="btn btn-primary btn-lg"
+                  >
+                    View Recipe <ArrowRight size={17} />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="rotd-banner-media">
+                <img
+                  className="rotd-parallax-img"
+                  src={recipeOfTheDay.image}
+                  alt={recipeOfTheDay.title}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Featured Recipe Banner */}
-      <section className="section">
+      <section className="section section-alt">
         <div className="container">
           <div className="featured-banner">
             <div className="featured-banner-media">
@@ -363,7 +457,7 @@ export default function Home() {
       </section>
 
       {/* Popular Recipes Grid */}
-      <section className="section section-alt">
+      <section className="section">
         <div className="container">
           <SectionHeading
             eyebrow="Community Favorites"
@@ -385,7 +479,7 @@ export default function Home() {
       </section>
 
       {/* How Flavorly Works */}
-      <section className="section">
+      <section className="section section-alt">
         <div className="container">
           <SectionHeading
             eyebrow="Simple Workflow"
@@ -413,7 +507,7 @@ export default function Home() {
       </section>
 
       {/* Newsletter Section */}
-      <section className="section" style={{ paddingTop: 0 }}>
+      <section className="section">
         <div className="container">
           <div className="newsletter-box">
             <div className="newsletter-copy">

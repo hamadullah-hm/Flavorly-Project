@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, Heart, Star, Users } from 'lucide-react';
 import { useFavorites } from '../../context/FavoritesContext';
+import fallbackFoodImg from '../../assets/hero-table.jpg';
 
 export default function RecipeCard({ recipe }) {
   const { isFavorite, toggleFavorite } = useFavorites();
+  const [imgSrc, setImgSrc] = useState(recipe.image || fallbackFoodImg);
   const favorited = isFavorite(recipe.id);
   const totalTime = recipe.prepTime + recipe.cookTime;
 
@@ -16,7 +19,14 @@ export default function RecipeCard({ recipe }) {
   return (
     <article className="recipe-card">
       <Link to={`/recipes/${recipe.id}`} className="recipe-card-media">
-        <img src={recipe.image} alt={recipe.title} loading="lazy" />
+        <img
+          src={imgSrc}
+          alt={recipe.title}
+          loading="lazy"
+          onError={() => {
+            if (imgSrc !== fallbackFoodImg) setImgSrc(fallbackFoodImg);
+          }}
+        />
         <span className="recipe-card-category">{recipe.category}</span>
         <button
           type="button"

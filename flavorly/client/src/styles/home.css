@@ -170,7 +170,7 @@
 /* Categories */
 .categories-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
   gap: 18px;
 }
 
@@ -221,6 +221,64 @@
   font-size: 0.8rem;
   color: var(--color-text-subtle);
   margin-top: 3px;
+}
+
+/* Recipe of the Day */
+.rotd-banner {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.rotd-banner-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 44px 46px;
+}
+
+.rotd-banner-body h2 {
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  margin-bottom: 14px;
+}
+
+.rotd-banner-body p {
+  color: var(--color-text-muted);
+  margin-bottom: 24px;
+}
+
+.rotd-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.rotd-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.rotd-banner-media {
+  min-height: 360px;
+  overflow: hidden;
+  background-color: var(--color-bg-alt);
+}
+
+.rotd-banner-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Featured split card */
@@ -403,9 +461,14 @@
 
 @media (max-width: 960px) {
   .hero-grid,
+  .rotd-banner,
   .featured-banner,
   .steps-grid {
     grid-template-columns: 1fr;
+  }
+
+  .rotd-banner-body {
+    padding: 34px 26px;
   }
 
   .hero-float-card {

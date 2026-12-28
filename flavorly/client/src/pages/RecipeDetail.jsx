@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -13,20 +13,44 @@ import {
   ShoppingBasket,
   Star,
   Users,
+  X,
 } from 'lucide-react';
-import { RECIPES } from '../data/recipes';
+import { DAYS_OF_WEEK, MEAL_TYPES, RECIPES } from '../data/recipes';
 import { useFavorites } from '../context/FavoritesContext';
 import { useShoppingList } from '../context/ShoppingListContext';
-import { scaleIngredient } from '../utils/ingredients';
+import { useMealPlan } from '../context/MealPlanContext';
+import {
+  categorizeIngredient,
+  extractIngredientParts,
+  scaleIngredient,
+} from '../utils/ingredients';
+import fallbackFoodImg from '../assets/hero-table.jpg';
 
 export default function RecipeDetail() {
   const { id } = useParams();
   const { isFavorite, toggleFavorite } = useFavorites();
-  const { addIngredientsFromRecipe } = useShoppingList();
+  const { addItem, addIngredientsFromRecipe } = useShoppingList();
+  const { setMeal, isRecipePlannedOnDay } = useMealPlan();
 
   const recipe = RECIPES.find((item) => item.id === id);
   const [servings, setServings] = useState(recipe ? recipe.servings : 4);
+  const [imgSrc, setImgSrc] = useState(recipe?.image || fallbackFoodImg);
+  const [checkedIngredients, setCheckedIngredients] = useState({});
   const [addedFeedback, setAddedFeedback] = useState(null);
+  const [plannerOpen, setPlannerOpen] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(DAYS_OF_WEEK[0]);
+  const [selectedMealType, setSelectedMealType] = useState('Dinner');
+  const [plannerFeedback, setPlannerFeedback] = useState(null);
+
+  useEffect(() => {
+    if (recipe) {
+      setServings(recipe.servings);
+      setImgSrc(recipe.image || fallbackFoodImg);
+      setCheckedIngredients({});
+      setAddedFeedback(null);
+      setPlannerFeedback(null);
+    }
+  }, [recipe]);
 
   const scaledIngredients = useMemo(() => {
     if (!recipe) return [];
@@ -52,15 +76,55 @@ export default function RecipeDetail() {
   }
 
   const favorited = isFavorite(recipe.id);
+  const totalTime = recipe.prepTime + recipe.cookTime;
 
-  const handleAddIngredients = () => {
-    const count = addIngredientsFromRecipe(recipe, servings);
+  const toggleIngredientCheck = (idx) => {
+    setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const handleAddSingleIngredient = async (scaledText) => {
+    const { name, quantity } = extractIngredientParts(scaledText);
+    const result = await addItem({
+      name,
+      quantity,
+      category: categorizeIngredient(name),
+    });
+    setAddedFeedback(
+      result?.action === 'merged'
+        ? `Combined "${name}" with your Shopping List.`
+        : `Added "${name}" to your Shopping List.`
+    );
+    setTimeout(() => setAddedFeedback(null), 3500);
+  };
+
+  const handleAddAllIngredients = async () => {
+    const count = await addIngredientsFromRecipe(recipe, servings);
     setAddedFeedback(
       count > 0
-        ? `Added ${count} ingredient${count === 1 ? '' : 's'} to your Shopping List.`
+        ? `Added & combined ${count} ingredient${count === 1 ? '' : 's'} into your Shopping List.`
         : 'All ingredients from this recipe are already on your Shopping List.'
     );
     setTimeout(() => setAddedFeedback(null), 4000);
+  };
+
+  const handleScheduleMeal = async (e) => {
+    e.preventDefault();
+    const res = await setMeal(selectedDay, selectedMealType, recipe.id);
+    if (!res?.ok && res?.reason === 'duplicate') {
+      setPlannerFeedback({
+        type: 'error',
+        text: `${recipe.title} is already scheduled on ${selectedDay}. Choose another day or slot.`,
+      });
+      return;
+    }
+    setPlannerFeedback({
+      type: 'success',
+      text: `Scheduled for ${selectedDay} ${selectedMealType}!`,
+    });
+    setTimeout(() => {
+      setPlannerOpen(false);
+      setPlannerFeedback(null);
+    }, 1100);
   };
 
   return (
@@ -73,7 +137,13 @@ export default function RecipeDetail() {
 
         <div className="detail-hero">
           <div className="detail-image-wrap">
-            <img src={recipe.image} alt={recipe.title} />
+            <img
+              src={imgSrc}
+              alt={recipe.title}
+              onError={() => {
+                if (imgSrc !== fallbackFoodImg) setImgSrc(fallbackFoodImg);
+              }}
+            />
           </div>
 
           <div className="detail-info">
@@ -88,8 +158,8 @@ export default function RecipeDetail() {
                 {recipe.rating} rating
               </span>
               <span className="badge">
-                <Flame size={13} />
-                {recipe.calories} kcal
+                <Clock size={13} />
+                {totalTime} min total
               </span>
             </div>
 
@@ -124,10 +194,14 @@ export default function RecipeDetail() {
                 {favorited ? 'Saved to Favorites' : 'Add to Favorites'}
               </button>
 
-              <Link to="/meal-planner" className="btn btn-outline btn-lg">
+              <button
+                type="button"
+                className="btn btn-outline btn-lg"
+                onClick={() => setPlannerOpen(true)}
+              >
                 <CalendarPlus size={18} />
-                Plan This Meal
-              </Link>
+                Add to Meal Planner
+              </button>
             </div>
           </div>
         </div>
@@ -135,7 +209,7 @@ export default function RecipeDetail() {
         <div className="detail-content-grid">
           <div className="detail-card">
             <div className="ingredients-header">
-              <h2>Ingredients</h2>
+              <h2>Ingredients Checklist</h2>
 
               <div className="serving-adjuster" aria-label="Adjust servings">
                 <button
@@ -172,22 +246,43 @@ export default function RecipeDetail() {
             )}
 
             <ul className="ingredient-list">
-              {scaledIngredients.map((item, idx) => (
-                <li key={idx} className="ingredient-item">
-                  <span className="ingredient-dot" aria-hidden="true" />
-                  <span>{item}</span>
-                </li>
-              ))}
+              {scaledIngredients.map((item, idx) => {
+                const checked = Boolean(checkedIngredients[idx]);
+                return (
+                  <li
+                    key={idx}
+                    className={`ingredient-item ingredient-item--check ${checked ? 'is-checked' : ''}`}
+                  >
+                    <label className="ingredient-check-label">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleIngredientCheck(idx)}
+                      />
+                      <span>{item}</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="ingredient-add-btn"
+                      onClick={() => handleAddSingleIngredient(item)}
+                      title="Add this ingredient to Shopping List"
+                      aria-label={`Add ${item} to shopping list`}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
 
             <div style={{ marginTop: '20px' }}>
               <button
                 type="button"
-                className="btn btn-outline btn-full"
-                onClick={handleAddIngredients}
+                className="btn btn-primary btn-full"
+                onClick={handleAddAllIngredients}
               >
                 <ShoppingBasket size={16} />
-                Add Ingredients to Shopping List
+                Add All to Shopping List
               </button>
 
               {addedFeedback && (
@@ -212,7 +307,7 @@ export default function RecipeDetail() {
           </div>
         </div>
 
-        {/* Nutrition Information — only renders fields present in recipe data */}
+        {/* Nutrition Information */}
         {(recipe.calories != null ||
           recipe.protein != null ||
           recipe.carbs != null ||
@@ -249,15 +344,106 @@ export default function RecipeDetail() {
                 </div>
               )}
             </div>
-
-            {(recipe.protein == null || recipe.carbs == null || recipe.fat == null) && (
-              <p className="nutrition-note">
-                Only verified values available in the current recipe dataset are displayed. Macronutrient details (protein, carbs, fat) will appear here once supplied by the database.
-              </p>
-            )}
           </section>
         )}
       </div>
+
+      {/* Quick Add to Meal Planner Modal */}
+      {plannerOpen && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setPlannerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="modal-card" style={{ maxWidth: '440px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <h3>Add to Meal Planner</h3>
+                <p style={{ fontSize: '0.86rem', color: 'var(--color-text-muted)' }}>
+                  {recipe.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setPlannerOpen(false)}
+                aria-label="Close modal"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form className="modal-body" onSubmit={handleScheduleMeal}>
+              {plannerFeedback && (
+                <div
+                  className={
+                    plannerFeedback.type === 'error' ? 'auth-notice' : 'auth-success'
+                  }
+                  style={
+                    plannerFeedback.type === 'error'
+                      ? { backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)', marginBottom: 0 }
+                      : { marginBottom: 0 }
+                  }
+                >
+                  <span>{plannerFeedback.text}</span>
+                </div>
+              )}
+
+              <div className="form-group">
+                <label htmlFor="planner-day" className="form-label">
+                  Day of the week
+                </label>
+                <select
+                  id="planner-day"
+                  className="form-select"
+                  value={selectedDay}
+                  onChange={(e) => {
+                    setSelectedDay(e.target.value);
+                    setPlannerFeedback(null);
+                  }}
+                >
+                  {DAYS_OF_WEEK.map((day) => (
+                    <option key={day} value={day}>
+                      {day}
+                      {isRecipePlannedOnDay(day, recipe.id, selectedMealType)
+                        ? ' (already planned)'
+                        : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="planner-meal" className="form-label">
+                  Meal slot
+                </label>
+                <select
+                  id="planner-meal"
+                  className="form-select"
+                  value={selectedMealType}
+                  onChange={(e) => {
+                    setSelectedMealType(e.target.value);
+                    setPlannerFeedback(null);
+                  }}
+                >
+                  {MEAL_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                <button type="submit" className="btn btn-primary btn-full">
+                  Save to Meal Plan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

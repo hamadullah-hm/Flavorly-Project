@@ -5,6 +5,7 @@ import { FavoritesProvider } from './context/FavoritesContext';
 import { MealPlanProvider } from './context/MealPlanContext';
 import { ShoppingListProvider } from './context/ShoppingListContext';
 import ScrollToTop from './components/common/ScrollToTop';
+import CustomCursor from './components/common/CustomCursor';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import PublicLayout from './components/layout/PublicLayout';
 import DashboardLayout from './components/layout/DashboardLayout';
@@ -35,6 +36,7 @@ export default function App() {
           <MealPlanProvider>
             <ShoppingListProvider>
               <BrowserRouter>
+                <CustomCursor />
                 <ScrollToTop />
                 <Routes>
                   {/* Public Website Routes */}

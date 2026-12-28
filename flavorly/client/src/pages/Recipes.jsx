@@ -10,12 +10,11 @@ export default function Recipes() {
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const paramCategory = searchParams.get('category') || '';
-  const normalizedCategory = paramCategory === 'Desserts' ? 'Dessert' : paramCategory;
   const initialCategories =
-    normalizedCategory &&
-    normalizedCategory !== 'All' &&
-    CATEGORIES.includes(normalizedCategory)
-      ? [normalizedCategory]
+    paramCategory &&
+    paramCategory !== 'All' &&
+    CATEGORIES.includes(paramCategory)
+      ? [paramCategory]
       : [];
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);

@@ -27,15 +27,13 @@ function parseQuantity(raw) {
 
 function formatQuantity(value) {
   if (value <= 0) return '0';
+  if (value >= 10) return String(Math.round(value));
+
   const whole = Math.floor(value);
   const remainder = value - whole;
 
-  if (remainder < 0.08) {
-    return String(whole);
-  }
-  if (remainder > 0.92) {
-    return String(whole + 1);
-  }
+  if (remainder < 0.08) return String(whole);
+  if (remainder > 0.92) return String(whole + 1);
 
   let closest = FRACTION_MAP[0];
   let smallestDiff = Math.abs(remainder - closest.value);
@@ -60,22 +58,44 @@ export function scaleIngredient(ingredient, baseServings, targetServings) {
   }
 
   const ratio = targetServings / baseServings;
-  const match = ingredient.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(\s+.*)$/);
-  if (!match) {
-    return ingredient;
+
+  // Format 1: "Basmati Rice – 500g" or "Cooking Oil – 100ml" or "Onions – 3 medium"
+  const dashMatch = ingredient.match(
+    /^(.+?\s+[–-]\s+)(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(.*)$/
+  );
+  if (dashMatch) {
+    const qty = parseQuantity(dashMatch[2]);
+    if (qty !== null) {
+      return `${dashMatch[1]}${formatQuantity(qty * ratio)}${dashMatch[3]}`;
+    }
   }
 
-  const qty = parseQuantity(match[1]);
-  if (qty === null) {
-    return ingredient;
+  // Format 2: "2 tbsp olive oil" or "500g chicken"
+  const prefixMatch = ingredient.match(
+    /^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(\s*.*)$/
+  );
+  if (prefixMatch) {
+    const qty = parseQuantity(prefixMatch[1]);
+    if (qty !== null) {
+      return `${formatQuantity(qty * ratio)}${prefixMatch[2]}`;
+    }
   }
 
-  return `${formatQuantity(qty * ratio)}${match[2]}`;
+  return ingredient;
 }
 
 export function extractIngredientParts(ingredient) {
+  // Handle "Basmati Rice – 500g" format
+  const dashSplit = ingredient.split(/\s+[–-]\s+/);
+  if (dashSplit.length === 2) {
+    return {
+      name: dashSplit[0].trim().replace(/,.*$/, ''),
+      quantity: dashSplit[1].trim() || '1',
+    };
+  }
+
   const match = ingredient.match(
-    /^((?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(?:tbsp|tsp|cups?|lbs?|oz|cloves?|sprigs?|cans?|slices?|fillets?|heads?|bunches?|pinch|handful)?)\s*(?:of\s+)?(.+)$/i
+    /^((?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(?:kg|g|ml|l|tbsp|tablespoons?|tsp|teaspoons?|cups?|lbs?|oz|cloves?|sprigs?|cans?|slices?|fillets?|heads?|bunches?|bunch|pinch|handful|medium|large)?)\s*(?:of\s+)?(.+)$/i
   );
 
   if (!match) {
@@ -93,6 +113,8 @@ function normalizeUnit(unitRaw) {
   if (!u) return '';
   if (u === 'cup' || u === 'cups') return 'cup';
   if (u === 'lb' || u === 'lbs') return 'lb';
+  if (u === 'tablespoon' || u === 'tablespoons' || u === 'tbsp') return 'tbsp';
+  if (u === 'teaspoon' || u === 'teaspoons' || u === 'tsp') return 'tsp';
   if (u === 'clove' || u === 'cloves') return 'clove';
   if (u === 'sprig' || u === 'sprigs') return 'sprig';
   if (u === 'can' || u === 'cans') return 'can';
@@ -106,6 +128,11 @@ function normalizeUnit(unitRaw) {
 
 function formatUnit(amount, unit) {
   if (!unit) return formatQuantity(amount);
+  const noSpaceUnits = new Set(['g', 'kg', 'ml', 'l', 'oz']);
+  if (noSpaceUnits.has(unit)) {
+    return `${formatQuantity(amount)}${unit}`;
+  }
+
   const pluralMap = {
     cup: 'cups',
     lb: 'lbs',
@@ -122,10 +149,6 @@ function formatUnit(amount, unit) {
   return `${formatQuantity(amount)} ${label}`;
 }
 
-/**
- * Combines two quantity strings when their units match (e.g. "2 tbsp" + "1 tbsp" -> "3 tbsp").
- * Falls back to joining with " + " if units are incompatible.
- */
 export function mergeQuantities(existingQty, addedQty) {
   const a = String(existingQty || '').trim();
   const b = String(addedQty || '').trim();
@@ -163,7 +186,7 @@ export function categorizeIngredient(name) {
   const lower = String(name || '').toLowerCase();
 
   if (
-    /(potato|tomato|spinach|avocado|cucumber|onion|garlic|shallot|lemon|orange|mango|berry|berries|strawberr|blueberr|raspberr|basil|parsley|rosemary|thyme|mint|arugula|microgreen|broccoli|pepper|snap pea|mushroom|olive)/.test(
+    /(potato|tomato|spinach|avocado|cucumber|onion|garlic|ginger|chili|green chill|shallot|lemon|lime|orange|mango|apple|banana|berry|berries|strawberr|blueberr|raspberr|basil|coriander|cilantro|parsley|rosemary|thyme|mint|arugula|lettuce|cabbage|carrot|broccoli|pepper|capsicum|snap pea|mushroom|olive|celery|corn|spring onion)/.test(
       lower
     )
   ) {
@@ -171,23 +194,23 @@ export function categorizeIngredient(name) {
   }
 
   if (
-    /(cheese|feta|parmesan|ricotta|halloumi|milk|cream|buttermilk|butter|yogurt|egg)/.test(
+    /(cheese|mozzarella|cheddar|parmesan|cream cheese|feta|ricotta|halloumi|milk|cream|buttermilk|butter|ghee|yogurt|egg|paneer|khoya|condensed milk)/.test(
       lower
     )
   ) {
     return 'Dairy';
   }
 
-  if (/(chicken|salmon|beef|turkey|pork|shrimp|fish|tofu)/.test(lower)) {
+  if (/(chicken|beef|mutton|lamb|mince|keema|salmon|beef patty|turkey|pork|shrimp|fish|tofu)/.test(lower)) {
     return 'Meat & Seafood';
   }
 
-  if (/(bread|sourdough|loaf|baguette|bun|roll|crust)/.test(lower)) {
+  if (/(bread|sourdough|bun|loaf|baguette|roll|crust|pizza dough|pastry|wrap|tortilla|sheet)/.test(lower)) {
     return 'Bakery';
   }
 
   if (
-    /(quinoa|rice|flour|sugar|oil|vinegar|honey|maple|soy|tahini|mustard|broth|wine|spice|paprika|cumin|salt|pepper|chia|granola|coconut|cocoa|chocolate|vanilla|chickpea|curry|pistachio)/.test(
+    /(rice|basmati|pasta|spaghetti|fettuccine|noodle|lasagna|daal|lentil|atta|flour|oats|oatmeal|sugar|oil|vinegar|ketchup|mayonnaise|honey|maple|soy|tahini|mustard|broth|stock|masala|spice|turmeric|cumin|coriander powder|paprika|salt|pepper|cardamom|cinnamon|chia|granola|coconut|cocoa|chocolate|vanilla|chickpea|curry|pistachio|almond|semolina|vermicelli)/.test(
       lower
     )
   ) {

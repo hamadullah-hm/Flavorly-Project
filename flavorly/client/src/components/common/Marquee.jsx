@@ -19,10 +19,9 @@ const DEFAULT_ITEMS = [
   { text: 'COOK SOMETHING AMAZING', icon: ChefHat },
 ];
 
-export default function Marquee({ items = DEFAULT_ITEMS, duration = 26 }) {
+export default function Marquee({ items = DEFAULT_ITEMS, duration = 28 }) {
   const containerRef = useRef(null);
   const trackRef = useRef(null);
-  const tweenRef = useRef(null);
 
   useEffect(() => {
     const prefersReducedMotion =
@@ -35,7 +34,7 @@ export default function Marquee({ items = DEFAULT_ITEMS, duration = 26 }) {
 
     const ctx = gsap.context(() => {
       gsap.set(trackRef.current, { xPercent: 0 });
-      tweenRef.current = gsap.to(trackRef.current, {
+      gsap.to(trackRef.current, {
         xPercent: -50,
         duration,
         ease: 'none',
@@ -45,18 +44,9 @@ export default function Marquee({ items = DEFAULT_ITEMS, duration = 26 }) {
     }, containerRef);
 
     return () => {
-      tweenRef.current = null;
       ctx.revert();
     };
   }, [duration, items]);
-
-  const handleMouseEnter = () => {
-    tweenRef.current?.pause();
-  };
-
-  const handleMouseLeave = () => {
-    tweenRef.current?.play();
-  };
 
   const renderGroup = (isDuplicate = false) => (
     <div
@@ -83,8 +73,6 @@ export default function Marquee({ items = DEFAULT_ITEMS, duration = 26 }) {
       className="marquee"
       role="region"
       aria-label="Flavorly highlights"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
     >
       <div ref={trackRef} className="marquee-track">
         {renderGroup(false)}
