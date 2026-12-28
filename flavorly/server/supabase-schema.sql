@@ -151,3 +151,9 @@ create policy "Users can view own activity logs"
 create policy "Users can insert own activity logs"
   on public.activity_logs for insert
   with check (auth.uid() = user_id);
+
+-- 6. Role permissions (required for API access with RLS enforced)
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant select, insert, update, delete on public.profiles, public.favorites, public.meal_plans, public.shopping_list_items, public.activity_logs to authenticated;
+grant usage, select on all sequences in schema public to authenticated, service_role;
