@@ -180,6 +180,7 @@
   font-size: 0.9rem;
   line-height: 1.5;
   word-wrap: break-word;
+  white-space: pre-wrap;
 }
 
 .ai-chef-msg--ai .ai-chef-bubble {
@@ -220,6 +221,43 @@
   font-size: 0.74rem;
   color: var(--color-text-subtle, #82887f);
   padding: 0 4px;
+}
+
+.ai-chef-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--color-danger-soft, rgba(192, 74, 62, 0.1));
+  color: var(--color-danger, #c04a3e);
+  font-size: 0.82rem;
+}
+
+.ai-chef-error-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.35;
+}
+
+.ai-chef-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background-color: var(--color-danger, #c04a3e);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  transition: opacity 150ms ease;
+}
+
+.ai-chef-retry-btn:hover:not(:disabled) {
+  opacity: 0.9;
 }
 
 /* Suggested Questions */

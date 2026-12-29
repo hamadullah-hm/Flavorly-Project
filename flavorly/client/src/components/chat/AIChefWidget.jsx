@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChefHat, Send, Sparkles, X } from 'lucide-react';
+import { AlertCircle, ChefHat, RotateCcw, Send, Sparkles, X } from 'lucide-react';
 import { gsap, prefersReducedMotion } from '../../utils/animations';
+import { sendChefMessage } from '../../services/api';
 import './AIChefWidget.css';
 
 const WELCOME_MESSAGE = {
@@ -22,7 +23,8 @@ export default function AIChefWidget() {
   const [isRendered, setIsRendered] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [messages, setMessages] = useState([WELCOME_MESSAGE]);
-  const [isTyping, setIsTyping] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorInfo, setErrorInfo] = useState(null);
 
   const fabRef = useRef(null);
   const windowRef = useRef(null);
@@ -143,7 +145,7 @@ export default function AIChefWidget() {
 
   // Typing indicator GSAP dots animation
   useEffect(() => {
-    if (!isTyping || !typingRef.current || prefersReducedMotion()) return undefined;
+    if (!isLoading || !typingRef.current || prefersReducedMotion()) return undefined;
 
     const ctx = gsap.context(() => {
       gsap.to('.ai-chef-typing-dot', {
@@ -158,24 +160,65 @@ export default function AIChefWidget() {
     }, typingRef);
 
     return () => ctx.revert();
-  }, [isTyping]);
+  }, [isLoading]);
 
   const handleChipClick = (question) => {
     setInputValue(question);
     inputRef.current?.focus();
   };
 
-  const handleSubmit = (e) => {
+  const requestChefResponse = async (userText, historyForRequest) => {
+    setIsLoading(true);
+    setErrorInfo(null);
+
+    try {
+      const data = await sendChefMessage({
+        message: userText,
+        history: historyForRequest,
+      });
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-${Date.now()}`,
+          sender: 'ai',
+          text: data.reply,
+        },
+      ]);
+    } catch (err) {
+      setErrorInfo({
+        message: err.message || 'Something went wrong. Please try again.',
+        lastUserText: userText,
+        historySnapshot: historyForRequest,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isLoading) return;
+
     const trimmed = inputValue.trim();
     if (!trimmed) return;
+
+    const historySnapshot = messages
+      .filter((msg) => msg.id !== WELCOME_MESSAGE.id)
+      .map(({ sender, text }) => ({ sender, text }));
 
     setMessages((prev) => [
       ...prev,
       { id: `user-${Date.now()}`, sender: 'user', text: trimmed },
     ]);
     setInputValue('');
-    setIsTyping(true);
+
+    await requestChefResponse(trimmed, historySnapshot);
+  };
+
+  const handleRetry = () => {
+    if (!errorInfo || isLoading) return;
+    requestChefResponse(errorInfo.lastUserText, errorInfo.historySnapshot);
   };
 
   return (
@@ -230,21 +273,34 @@ export default function AIChefWidget() {
               </div>
             ))}
 
-            {isTyping && (
+            {isLoading && (
               <div ref={typingRef} className="ai-chef-msg ai-chef-msg--ai">
                 <span className="ai-chef-msg-badge" aria-hidden="true">
                   <ChefHat size={14} />
                 </span>
-                <div>
-                  <div className="ai-chef-typing" aria-label="AI Chef is typing">
-                    <span className="ai-chef-typing-dot" />
-                    <span className="ai-chef-typing-dot" />
-                    <span className="ai-chef-typing-dot" />
-                  </div>
-                  <span className="ai-chef-phase-note">
-                    AI replies will connect in Phase 2.
-                  </span>
+                <div className="ai-chef-typing" aria-label="AI Chef is typing">
+                  <span className="ai-chef-typing-dot" />
+                  <span className="ai-chef-typing-dot" />
+                  <span className="ai-chef-typing-dot" />
                 </div>
+              </div>
+            )}
+
+            {errorInfo && (
+              <div className="ai-chef-error" role="alert">
+                <div className="ai-chef-error-text">
+                  <AlertCircle size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <span>{errorInfo.message}</span>
+                </div>
+                <button
+                  type="button"
+                  className="ai-chef-retry-btn"
+                  onClick={handleRetry}
+                  disabled={isLoading}
+                >
+                  <RotateCcw size={13} />
+                  Retry
+                </button>
               </div>
             )}
 
@@ -259,6 +315,7 @@ export default function AIChefWidget() {
                 type="button"
                 className="ai-chef-chip"
                 onClick={() => handleChipClick(q)}
+                disabled={isLoading}
               >
                 {q}
               </button>
@@ -274,12 +331,14 @@ export default function AIChefWidget() {
               placeholder="Ask about recipes, ingredients, or meal plans..."
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
+              disabled={isLoading}
+              maxLength={1000}
               aria-label="Message Flavorly AI Chef"
             />
             <button
               type="submit"
               className="ai-chef-send"
-              disabled={!inputValue.trim()}
+              disabled={isLoading || !inputValue.trim()}
               aria-label="Send message"
             >
               <Send size={17} />

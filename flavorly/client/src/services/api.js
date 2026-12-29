@@ -1,9 +1,6 @@
 /**
- * Flavorly API Service (Phase 1)
- *
- * Authentication and database persistence via Supabase will be integrated
- * in Phase 2. Right now this module exposes the Express server health check
- * endpoint and keeps API configuration ready for future endpoints.
+ * Flavorly API Service
+ * Centralizes backend HTTP calls to the Express API server.
  */
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -14,4 +11,36 @@ export async function checkServerHealth() {
     throw new Error('Failed to reach Flavorly API server');
   }
   return response.json();
+}
+
+export async function sendChefMessage({ message, history = [] }) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/ai/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ message, history }),
+    });
+  } catch {
+    throw new Error(
+      'Unable to connect to the Flavorly server. Please check that the backend is running.'
+    );
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message || 'AI Chef could not respond right now. Please try again.'
+    );
+  }
+
+  return data;
 }

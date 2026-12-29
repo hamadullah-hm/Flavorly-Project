@@ -4,6 +4,7 @@ import favoritesRoutes from './favorites.routes.js';
 import mealPlansRoutes from './mealPlans.routes.js';
 import shoppingListRoutes from './shoppingList.routes.js';
 import profileRoutes from './profile.routes.js';
+import aiRoutes from './ai.routes.js';
 
 const router = Router();
 
@@ -12,5 +13,6 @@ router.use('/favorites', favoritesRoutes);
 router.use('/meal-plans', mealPlansRoutes);
 router.use('/shopping-list', shoppingListRoutes);
 router.use('/profile', profileRoutes);
+router.use('/ai', aiRoutes);
 
 export default router;
