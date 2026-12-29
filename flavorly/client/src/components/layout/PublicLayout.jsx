@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import AIChefWidget from '../chat/AIChefWidget';
 import {
   animatePageTransition,
   gsap,
@@ -29,6 +30,7 @@ export default function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
+      <AIChefWidget />
     </div>
   );
 }
