@@ -107,6 +107,13 @@ export async function generateChefReply({ message, history = [] }) {
       authErr.statusCode = 502;
       throw authErr;
     }
+    if (status === 404) {
+      const modelErr = new Error(
+        'Configured Gemini model is unavailable. Please update GEMINI_MODEL on the server.'
+      );
+      modelErr.statusCode = 502;
+      throw modelErr;
+    }
     if (status === 429) {
       const quotaErr = new Error(
         'AI Chef is receiving too many requests right now. Please wait a moment and try again.'
