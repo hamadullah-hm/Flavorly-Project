@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   BookHeart,
   CalendarDays,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -141,6 +142,14 @@ export default function DashboardLayout() {
         </nav>
 
         <div className="dashboard-sidebar-footer">
+          <Link
+            to="/"
+            onClick={() => setSidebarOpen(false)}
+            className="dashboard-nav-link"
+          >
+            <Home size={18} />
+            <span>Back to Website</span>
+          </Link>
           <button type="button" onClick={handleLogout} className="dashboard-nav-link" style={{ width: '100%', textAlign: 'left' }}>
             <LogOut size={18} />
             <span>Logout</span>
