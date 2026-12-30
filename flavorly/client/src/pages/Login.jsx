@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
-  const { signIn } = useAuth();
+  const { signIn, resendConfirmation } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || '/dashboard';
@@ -17,6 +17,9 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
+  const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
+  const [resending, setResending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const validate = () => {
@@ -40,6 +43,8 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setServerError('');
+    setNeedsConfirm(false);
+    setResendMessage('');
     if (!validate()) return;
 
     try {
@@ -47,9 +52,29 @@ export default function Login() {
       await signIn({ email, password });
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setServerError(err.message || 'Unable to sign in. Please check your credentials.');
+      const msg = err.message || 'Unable to sign in. Please check your credentials.';
+      setServerError(msg);
+      if (msg.toLowerCase().includes('email not confirmed')) {
+        setNeedsConfirm(true);
+      }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!email.trim() || resending) return;
+    setResendMessage('');
+    try {
+      setResending(true);
+      await resendConfirmation(email);
+      setResendMessage(
+        'Confirmation email resent! Please check your Inbox and Spam/Promotions folder.'
+      );
+    } catch (err) {
+      setResendMessage(err.message || 'Could not resend email right now (rate limit).');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -72,9 +97,29 @@ export default function Login() {
           <p className="auth-subtitle">Enter your credentials to access your workspace.</p>
 
           {serverError && (
-            <div className="auth-notice" style={{ backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)' }} role="alert">
-              <AlertCircle size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <span>{serverError}</span>
+            <div className="auth-notice" style={{ backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)', flexDirection: 'column', gap: '8px' }} role="alert">
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                <AlertCircle size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>{serverError}</span>
+              </div>
+              {needsConfirm && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingLeft: '25px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={handleResend}
+                    disabled={resending}
+                    style={{ alignSelf: 'flex-start', backgroundColor: '#ffffff' }}
+                  >
+                    {resending ? 'Sending...' : 'Resend Confirmation Email'}
+                  </button>
+                  {resendMessage && (
+                    <span style={{ fontSize: '0.8rem', color: 'var(--color-primary)' }}>
+                      {resendMessage}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

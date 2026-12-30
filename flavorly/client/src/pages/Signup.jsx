@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Signup() {
-  const { signUp } = useAuth();
+  const { signUp, resendConfirmation } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -19,6 +19,7 @@ export default function Signup() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [confirmEmailNotice, setConfirmEmailNotice] = useState(false);
+  const [resendNote, setResendNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const validate = () => {
@@ -104,15 +105,37 @@ export default function Signup() {
           )}
 
           {confirmEmailNotice && (
-            <div className="auth-success">
-              <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
-              <span>
-                Account created! Please check <strong>{email}</strong> to confirm
-                your email, then{' '}
-                <Link to="/login" className="auth-link">
-                  sign in here →
-                </Link>
-              </span>
+            <div className="auth-success" style={{ flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>
+                  Account created! Check <strong>{email}</strong> (including Spam/Promotions)
+                  to confirm your email, then{' '}
+                  <Link to="/login" className="auth-link">
+                    sign in here →
+                  </Link>
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                style={{ alignSelf: 'flex-start', backgroundColor: '#ffffff' }}
+                onClick={async () => {
+                  try {
+                    await resendConfirmation(email);
+                    setResendNote('Confirmation email resent!');
+                  } catch (err) {
+                    setResendNote(err.message || 'Could not resend right now.');
+                  }
+                }}
+              >
+                Resend Confirmation Email
+              </button>
+              {resendNote && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-primary)' }}>
+                  {resendNote}
+                </span>
+              )}
             </div>
           )}
 

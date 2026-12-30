@@ -103,6 +103,7 @@ export function AuthProvider({ children }) {
       email: email.trim(),
       password,
       options: {
+        emailRedirectTo: `${window.location.origin}/login`,
         data: {
           display_name: name.trim(),
         },
@@ -132,6 +133,18 @@ export function AuthProvider({ children }) {
     if (!supabase) throw new Error('Supabase is not configured.');
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/login`,
+    });
+    if (error) throw error;
+  };
+
+  const resendConfirmation = async (email) => {
+    if (!supabase) throw new Error('Supabase is not configured.');
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: {
+        emailRedirectTo: `${window.location.origin}/login`,
+      },
     });
     if (error) throw error;
   };
@@ -168,6 +181,7 @@ export function AuthProvider({ children }) {
         signIn,
         signOut,
         resetPassword,
+        resendConfirmation,
         updateProfile,
         refreshProfile: () => fetchProfile(user),
       }}
