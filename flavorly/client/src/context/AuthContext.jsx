@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../services/supabase';
+import { signupDirect } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -99,15 +100,10 @@ export function AuthProvider({ children }) {
 
   const signUp = async ({ name, email, password }) => {
     if (!supabase) throw new Error('Supabase is not configured.');
-    const { data, error } = await supabase.auth.signUp({
+    await signupDirect({ name, email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`,
-        data: {
-          display_name: name.trim(),
-        },
-      },
     });
     if (error) throw error;
     return data;
